@@ -82,13 +82,13 @@ perl -pi.bak -e 's/6.25.0/8.0.0/' nouveau/build.gradle
 
 COUCHDB_MAJOR_VERSION=`echo $COUCHDB_VERSION | cut -b 1`
 ERLANG_PREFIX=$PREFIX/opt/couchdbx-erlang
-ICU_PREFIX=$PREFIX/opt/icu4c@78
+ICU_PREFIX=$PREFIX/opt/icu4c@79
 
 case $COUCHDB_MAJOR_VERSION in
     3)
   echo "building for 3"
   perl -pi.bak -e 's,\-name\ couchdb\@127\.0\.0\.1,\-name\ couchdb\@localhost,' ./configure # fixme later
-  perl -pi.bak -e 's,--prefix icu4c,--prefix icu4c@77,' src/couch/rebar.config.script
+  perl -pi.bak -e 's,--prefix icu4c,--prefix icu4c@79,' src/couch/rebar.config.script
   export PATH=$ERLANG_PREFIX=$PREFIX/opt/couchdbx-erlang/bin:$PATH
   export LDFLAGS="-L$ICU_PREFIX/lib"
   export CFLAGS="-I$ICU_PREFIX/include"
