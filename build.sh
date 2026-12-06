@@ -2,6 +2,7 @@
 
 if [ -z "$CODESIGN_IDENTITY" ]; then
   echo "No CODESIGN_IDENTITY found. Exiting."
+  security find-identity -v -p codesigning
   exit 1
 fi
 
@@ -11,21 +12,21 @@ ERLANG_VERSION=`erl -eval 'erlang:display(erlang:system_info(otp_release)), halt
                 | sed -e "s/$'*//" \
                 | sed -e "s/\"//g" \
                 | sed -e "s/\r//"`
-if [ "$ERLANG_VERSION" != "26" ]; then
-  echo "Wrong Erlang version installed. Expected: 26, found '$ERLANG_VERSION'"
+if [ "$ERLANG_VERSION" != "27" ]; then
+  echo "Wrong Erlang version installed. Expected: 27, found '$ERLANG_VERSION'"
   exit 3
 fi
 
  
 URL=$1
 
-#if [ -z "$URL" ]; then
-#  echo "No URL found"
-#  echo "Usage: ./build.sh URL"
-#  echo "Example: ./build.sh https://dist.apache.org/repos/dist/dev/couchdb/source/3.3.0/rc.2/apache-couchdb-3.3.0-RC2.tar.gz"
-#  echo "Exiting"
-#  exit 2
-#fi
+if [ -z "$URL" ]; then
+  echo "No URL found"
+  echo "Usage: ./build.sh URL"
+  echo "Example: ./build.sh https://dist.apache.org/repos/dist/dev/couchdb/source/3.3.0/rc.2/apache-couchdb-3.3.0-RC2.tar.gz"
+  echo "Exiting"
+  exit 2
+fi
 
 SM_VERSION=115
 
@@ -59,8 +60,8 @@ rm -rf apache-couchdb-*
 # sleep 4
 
 #URL=https://dist.apache.org/repos/dist/dev/couchdb/source/3.2.1/rc.1/apache-couchdb-3.2.1-RC1.tar.gz
-curl -O $URL
-# cp ../apache-couchdb-3.5.1-RC1.tar.gz ./
+ curl -O $URL
+#cp ../rel-couchdb/apache-couchdb-3.5.1-ea9ccad.tar.gz ./apache-couchdb-3.5.1.tar.gz
 
 tar xzf apache-couchdb-*
 
@@ -81,17 +82,19 @@ perl -pi.bak -e 's/6.25.0/8.0.0/' nouveau/build.gradle
 
 COUCHDB_MAJOR_VERSION=`echo $COUCHDB_VERSION | cut -b 1`
 ERLANG_PREFIX=$PREFIX/opt/couchdbx-erlang
-ICU_PREFIX=$PREFIX/opt/icu4c
+ICU_PREFIX=$PREFIX/opt/icu4c@78
 
 case $COUCHDB_MAJOR_VERSION in
     3)
   echo "building for 3"
   perl -pi.bak -e 's,\-name\ couchdb\@127\.0\.0\.1,\-name\ couchdb\@localhost,' ./configure # fixme later
+  perl -pi.bak -e 's,--prefix icu4c,--prefix icu4c@77,' src/couch/rebar.config.script
   export PATH=$ERLANG_PREFIX=$PREFIX/opt/couchdbx-erlang/bin:$PATH
   export LDFLAGS="-L$ICU_PREFIX/lib"
   export CFLAGS="-I$ICU_PREFIX/include"
   export CPPFLAGS="-I$ICU_PREFIX/include"
-  ./configure --spidermonkey-version $SM_VERSION --with-nouveau
+  #./configure --spidermonkey-version $SM_VERSION --with-nouveau
+  ./configure --disable-spidermonkey --js-engine quickjs --with-nouveau
   make -j15
   ls bin/
   make release
@@ -140,7 +143,7 @@ NSPR_VERSION=`ls $PREFIX/Cellar/nspr/`
 cp $ICU_PREFIX/lib/libicuuc.$ICU_VERSION.dylib \
    $ICU_PREFIX/lib/libicudata.$ICU_VERSION.dylib \
    $ICU_PREFIX/lib/libicui18n.$ICU_VERSION.dylib \
-   $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib \
+   $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib \
    $PREFIX/opt/nspr/lib/libplds4.dylib \
    $PREFIX/opt/nspr/lib/libplc4.dylib \
    $PREFIX/opt/nspr/lib/libnspr4.dylib \
@@ -226,11 +229,11 @@ adjust_name_by_tag libicuuc lib/libicuuc.$ICU_VERSION.dylib lib/libicui18n.$ICU_
 adjust_name_by_tag libicudata lib/libicudata.$ICU_VERSION.dylib lib/libicuuc.$ICU_VERSION.dylib
 
 # adjust crypto.so
-adjust_name $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib lib/libcrypto.3.dylib lib/crypto-*/priv/lib/crypto.so
-adjust_name $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib lib/libcrypto.3.dylib lib/crypto-*/priv/lib/otp_test_engine.so
+adjust_name $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib lib/libcrypto.4.dylib lib/crypto-*/priv/lib/crypto.so
+adjust_name $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib lib/libcrypto.4.dylib lib/crypto-*/priv/lib/otp_test_engine.so
 
 # adjust couchjs
-adjust_name $PREFIX/opt/spidermonkey@$SM_VERSION/lib/libmozjs-$SM_VERSION.dylib lib/libmozjs-$SM_VERSION.dylib bin/couchjs
+#adjust_name $PREFIX/opt/spidermonkey@$SM_VERSION/lib/libmozjs-$SM_VERSION.dylib lib/libmozjs-$SM_VERSION.dylib bin/couchjs
 
 # adjust libmozjs & deps
 adjust_name $PREFIX/opt/nspr/lib/libplds4.dylib lib/libplds4.dylib lib/libmozjs-$SM_VERSION.dylib
