@@ -143,7 +143,7 @@ NSPR_VERSION=`ls $PREFIX/Cellar/nspr/`
 cp $ICU_PREFIX/lib/libicuuc.$ICU_VERSION.dylib \
    $ICU_PREFIX/lib/libicudata.$ICU_VERSION.dylib \
    $ICU_PREFIX/lib/libicui18n.$ICU_VERSION.dylib \
-   $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib \
+   $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib \
    $PREFIX/opt/nspr/lib/libplds4.dylib \
    $PREFIX/opt/nspr/lib/libplc4.dylib \
    $PREFIX/opt/nspr/lib/libnspr4.dylib \
@@ -229,8 +229,8 @@ adjust_name_by_tag libicuuc lib/libicuuc.$ICU_VERSION.dylib lib/libicui18n.$ICU_
 adjust_name_by_tag libicudata lib/libicudata.$ICU_VERSION.dylib lib/libicuuc.$ICU_VERSION.dylib
 
 # adjust crypto.so
-adjust_name $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib lib/libcrypto.4.dylib lib/crypto-*/priv/lib/crypto.so
-adjust_name $PREFIX/opt/openssl@4/lib/libcrypto.4.dylib lib/libcrypto.4.dylib lib/crypto-*/priv/lib/otp_test_engine.so
+adjust_name $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib lib/libcrypto.3.dylib lib/crypto-*/priv/lib/crypto.so
+adjust_name $PREFIX/opt/openssl@3/lib/libcrypto.3.dylib lib/libcrypto.3.dylib lib/crypto-*/priv/lib/otp_test_engine.so
 
 # adjust couchjs
 #adjust_name $PREFIX/opt/spidermonkey@$SM_VERSION/lib/libmozjs-$SM_VERSION.dylib lib/libmozjs-$SM_VERSION.dylib bin/couchjs
@@ -343,7 +343,7 @@ fi
 
 codesign --verbose --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
   --entitlements $ENT_PATH/entitlements.plist \
-    $SIGN_BIN $SIGN_SO $SIGN_DYLIB
+    $SIGN_BIN $SIGN_SO $SIGN_DYLIB || echo "\ncodesign error\n" && exit 9
 cd -
 
 git clone git@github.com:janl/couchdb-mac-app.git couchdb-mac-app
