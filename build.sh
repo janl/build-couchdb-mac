@@ -363,7 +363,7 @@ for JAR in $SIGN_JARS; do
       unzip ../$JAR
       for LIB in $HASJNILIB; do
           # codesign jnilib
-          codesign --verbose --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
+          codesign --verbose --timestamp --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
       --entitlements $ENT_PATH/entitlements.plist \
           $LIB || (echo "\ncodesign error $JAR $JNILIB\n" && exit 10)
       done
