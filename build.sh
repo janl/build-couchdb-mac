@@ -328,9 +328,10 @@ rm -rf $TO_PRUNE $PRUNE_O
 SIGN_BIN=`find . -type f -perm +111 -print`
 SIGN_SO=`find . -name "*.so"`
 SIGN_DYLIB=`find . -name "*.dylib"`
+SIGN_JNILIBS=`find . -name "*.jar"`
 
 # linking check
-INT_WRONGLINK=$(for file in $SIGN_BIN $SIGN_SO $SIGN_DYLIB ; do B=`basename $file | sed -e 's/\..*$//'`; otool -L $file | grep -v $B ; done) 
+INT_WRONGLINK=$(for file in $SIGN_BIN $SIGN_SO $SIGN_DYLIB $SIGN_JNILIBS; do B=`basename $file | sed -e 's/\..*$//'`; otool -L $file | grep -v $B ; done)
 WRONGLINK=`echo $INT_WRONGLINK | grep homebrew`
 
 if [ -n "$WRONGLINK" ]; then
@@ -343,7 +344,7 @@ fi
 
 codesign --verbose --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
   --entitlements $ENT_PATH/entitlements.plist \
-    $SIGN_BIN $SIGN_SO $SIGN_DYLIB || echo "\ncodesign error\n" && exit 9
+    $SIGN_BIN $SIGN_SO $SIGN_DYLIB $SIGN_JNILIBS || echo "\ncodesign error\n" && exit 9
 cd -
 
 git clone git@github.com:janl/couchdb-mac-app.git couchdb-mac-app
