@@ -46,6 +46,7 @@ mkdir -p $DESTDIR
 # brew install erlang spidermonkey icu4c md5sha1sum
 # brew link -f icu4c
 
+RUNDIR=`pwd`
 
 PREFIX=/usr/local
 
@@ -328,7 +329,6 @@ rm -rf $TO_PRUNE $PRUNE_O
 SIGN_BIN=`find . -type f -perm +111 -print`
 SIGN_SO=`find . -name "*.so"`
 SIGN_DYLIB=`find . -name "*.dylib"`
-SIGN_JNILIBS=`find . -name "*.jar"`
 
 # linking check
 INT_WRONGLINK=$(for file in $SIGN_BIN $SIGN_SO $SIGN_DYLIB $SIGN_JNILIBS; do B=`basename $file | sed -e 's/\..*$//'`; otool -L $file | grep -v $B ; done)
@@ -344,8 +344,38 @@ fi
 
 codesign --verbose --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
   --entitlements $ENT_PATH/entitlements.plist \
-    $SIGN_BIN $SIGN_SO $SIGN_DYLIB $SIGN_JNILIBS || echo "\ncodesign error\n" && exit 9
-cd -
+    $SIGN_BIN $SIGN_SO $SIGN_DYLIB || (echo "\ncodesign error\n" && exit 9)
+
+SIGN_JARS=`find . -name "*.jar"`
+for JAR in $SIGN_JARS; do
+  echo $JAR
+  HASJNILIB=`jar --list -f $JAR | grep jnilib`
+  if [ -n "$HASJNILIB" ]; then
+    echo $JAR
+    BEFORE=`ls -la $JAR`
+    echo $HASJNILIB
+    # tmpdir
+    UNZIPJAR=`basename $JAR`
+    rm -rf $UNZIPJAR
+    mkdir $UNZIPJAR
+    cd $UNZIPJAR
+      # unzip
+      unzip ../$JAR
+      for LIB in $HASJNILIB; do
+          # codesign jnilib
+          codesign --verbose --force --deep -o runtime --preserve-metadata=entitlements,requirements,flags,runtime --sign $CODESIGN_IDENTITY \
+      --entitlements $ENT_PATH/entitlements.plist \
+          $LIB || (echo "\ncodesign error $JAR $JNILIB\n" && exit 10)
+      done
+      jar -u --file ../$JAR $HASJNILIB
+      echo "DONE recreating $JAR"
+      echo "before: $BEFORE\n after: `ls -la ../$JAR`"
+    cd -
+    rm -rf $UNZIPJAR
+  fi
+done
+
+cd $RUNDIR
 
 git clone git@github.com:janl/couchdb-mac-app.git couchdb-mac-app
 cd couchdb-mac-app
